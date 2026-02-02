@@ -128,49 +128,57 @@ let histMainPower = [];
 let counter = 70;
 
 async function MainLoop() {
-    counter++;
-    if (lastSwitchTime && lastSwitchTime > Date.now() - 60000) {
-        // Max. one switch per 60 Seconds...
-        return;
-    }
-    let mainStatus = await getMainPower();
-    histMainPower.push(mainStatus.result.total_act_power);
-    if (histMainPower.length > 4) {
-        histMainPower.shift();
-    }
+    try {
+        let curTime = new Date();
+        let strDate = "" + (curTime.getHours()>9?curTime.getHours():"0"+curTime.getHours())+ 
+                      ":"+(curTime.getMinutes() > 9 ? curTime.getMinutes() : "0"+curTime.getMinutes())+
+                      ":"+(curTime.getSeconds() > 9 ? curTime.getSeconds() : "0"+curTime.getSeconds())+" ";
+        counter++;
+        if (lastSwitchTime && lastSwitchTime > Date.now() - 60000) {
+            // Max. one switch per 60 Seconds...
+            return;
+        }
+        let mainStatus = await getMainPower();
+        histMainPower.push(mainStatus.result.total_act_power);
+        if (histMainPower.length > 4) {
+            histMainPower.shift();
+        }
 
-    let avg = 0;
-    histMainPower.forEach((val) => { avg += val; });
-    avg = avg / histMainPower.length;
-    //avg = 50-(counter % 100); // Test
-    console.log("Cur: ", mainStatus.result.total_act_power, ", Avg: ", avg);
+        let avg = 0;
+        histMainPower.forEach((val) => { avg += val; });
+        avg = avg / histMainPower.length;
+        //avg = 50-(counter % 100); // Test
+//        console.log(strDate+"Cur: ", mainStatus.result.total_act_power, ", Avg: ", avg);
 
-    let prmArray = [];
-    prmArray.push(getSwitchStatus("192.168.178.53", 0, "Laptop"));
-    prmArray.push(getSwitchStatus("192.168.178.53", 1, "Batterie"));
-    prmArray.push(getSwitchStatus("192.168.178.53", 2, "Powerbank"));
-    prmArray.push(getSwitchStatus("192.168.178.53", 3, "Switch 4"));
+        let prmArray = [];
+        prmArray.push(getSwitchStatus("192.168.178.53", 0, "Laptop"));
+        prmArray.push(getSwitchStatus("192.168.178.53", 1, "Batterie"));
+        prmArray.push(getSwitchStatus("192.168.178.53", 2, "Powerbank"));
+        //prmArray.push(getSwitchStatus("192.168.178.53", 3, "Switch 4"));
 
-    let switchArray = await Promise.all(prmArray);
+        let switchArray = await Promise.all(prmArray);
 
-    if ( avg > 25 ) {
-        // High power consumption, try to switch off something
-        switchArray.forEach((elm) => {
-            if (elm.Memo=="Batterie" && elm.result.output) {
-                console.log("Switching off "+elm.Memo);
-                setSwitch("192.168.178.53", 1, false);
-                lastSwitchTime = Date.now();
-            }
-        });
-    } else if (avg < -25) {
-        // Excess power available, try to switch on something
-        switchArray.forEach((elm) => {
-            if (elm.Memo=="Batterie" && !elm.result.output) {
-                console.log("Switching on "+elm.Memo);
-                setSwitch("192.168.178.53", 1, true);
-                lastSwitchTime = Date.now();
-            }
-        });
+        if ( avg > 40 ) {
+            // High power consumption, try to switch off something
+            switchArray.forEach((elm) => {
+                if (elm.Memo=="Batterie" && elm.result.output) {
+                    console.log(strDate+"Switching off "+elm.Memo);
+                    setSwitch("192.168.178.53", 1, false);
+                    lastSwitchTime = Date.now();
+                }
+            });
+        } else if (avg < -40) {
+            // Excess power available, try to switch on something
+            switchArray.forEach((elm) => {
+                if (elm.Memo=="Batterie" && !elm.result.output) {
+                    console.log(strDate+"Switching on "+elm.Memo);
+                    setSwitch("192.168.178.53", 1, true);
+                    lastSwitchTime = Date.now();
+                }
+            });
+        }
+    } catch (error) {
+        console.error(error);
     }
 }
 
