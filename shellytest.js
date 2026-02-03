@@ -32,6 +32,9 @@ async function getMainPower() {
     req.on("response", (inMsg) => {
 //      console.log("req response: ", inMsg);
     });
+    req.on("error", (err) => {
+        console.log("getMainPower error ", err)
+    });
 
     let Data = JSON.stringify(Body);
     // req.write(Data);
@@ -72,6 +75,9 @@ async function getSwitchStatus(adrSwitch, idxSwitch, strMemo) {
     });
     req.on("response", (inMsg) => {
 //      console.log("req response: ", inMsg);
+    });
+    req.on("error", (err) => {
+        console.log("getSwitchStatus error ", err)
     });
 
     let Data = JSON.stringify(Body);
@@ -114,6 +120,9 @@ async function setSwitch(adrSwitch, idxSwitch, newState, strMemo) {
     });
     req.on("response", (inMsg) => {
 //      console.log("req response: ", inMsg);
+    });
+    req.on("error", (err) => {
+        console.log("setSwitch error ", err)
     });
 
     let Data = JSON.stringify(Body);
